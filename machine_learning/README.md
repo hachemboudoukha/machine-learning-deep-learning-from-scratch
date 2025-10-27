@@ -44,14 +44,14 @@ This directory contains implementations of various machine learning algorithms f
    - Information gain
    - Classification and regression
 
-## 📋 Prerequisites
+##  Prerequisites
 
 - Python 3.8+
 - NumPy
 - Matplotlib
 - scikit-learn (for testing and comparison)
 
-## 🛠️ Usage
+##  Usage
 
 Each algorithm is implemented in its own directory with:
 - Algorithm implementation file
@@ -75,7 +75,7 @@ kmeans.fit(X)
 predictions = kmeans.predict(X)
 ```
 
-## 📚 Documentation
+##  Documentation
 
 Each algorithm directory contains:
 - Theoretical explanation
@@ -83,14 +83,14 @@ Each algorithm directory contains:
 - Usage examples
 - Performance metrics
 
-## 🧪 Testing
+##  Testing
 
 Each algorithm includes:
 - Unit tests
 - Example usage scripts
 - Performance comparison with scikit-learn
 
-## 🤝 Contributing
+##  Contributing
 
 Contributions are welcome! Feel free to:
 1. Fork the project
