@@ -2,7 +2,7 @@
 
 This directory contains implementations of various machine learning algorithms from scratch using only NumPy. The goal is to understand the fundamental concepts and mathematics behind these algorithms.
 
-## 🧮 Implemented Algorithms
+##  Implemented Algorithms
 
 1. **K-Means Clustering**
    - Unsupervised learning
