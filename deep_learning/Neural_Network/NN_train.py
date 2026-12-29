@@ -3,7 +3,7 @@ from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
 import matplotlib.pyplot as plt
-from neural_network_v2 import NeuralNetwork
+from deep_learning.Neural_Network.neural_network import NeuralNetwork
 
 def main():
     # Generate synthetic dataset
@@ -27,6 +27,8 @@ def main():
     # Transpose X for neural network (n_features x n_samples)
     X_train = X_train.T
     X_test = X_test.T
+    y_train = y_train.T
+    y_test = y_test.T
     
     # Define neural network architecture
     layers = [20, 10, 5, 1]  # Input layer: 20 features, 2 hidden layers, output layer: 1 neuron
