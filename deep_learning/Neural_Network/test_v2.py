@@ -1,5 +1,5 @@
 import numpy as np
-from neural_network_v2 import NeuralNetwork
+from deep_learning.Neural_Network.neural_network import NeuralNetwork
 
 def main():
     # Create a simple XOR dataset
