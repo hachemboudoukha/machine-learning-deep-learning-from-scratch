@@ -18,6 +18,7 @@ class Conv2D:
         self.bias = None  # shape (filters,)
         self.input_shape = None
         self.output_shape = None  # (out_h, out_w, filters)
+        self.grads = {}
 
     def initialize(self, input_shape):
         # expect input_shape = (h, w, c)
@@ -52,6 +53,7 @@ class Conv2D:
         else:
             x_padded = x
 
+        self.x_shape, self.x_padded = x.shape, x_padded  # needed by backward
         output = np.zeros((batch_size, h_out, w_out, self.filters))
 
         for i in range(h_out):
@@ -70,6 +72,31 @@ class Conv2D:
                     output[:, i, j, f] = np.sum(x_slice * w_f, axis=(1, 2, 3)) + self.bias[f]
 
         return output
+
+    def backward(self, grad):
+        # grad has the shape of the output: (batch, out_h, out_w, filters)
+        k_h, k_w = self.kernel_size
+        w = self.weights.transpose(0, 2, 3, 1)  # (filters, kH, kW, in_ch)
+        dw = np.zeros_like(w)
+        dx = np.zeros(self.x_padded.shape)
+
+        for i in range(grad.shape[1]):
+            for j in range(grad.shape[2]):
+                h, v = i * self.stride, j * self.stride
+                window = (slice(None), slice(h, h + k_h), slice(v, v + k_w))
+                dw += np.einsum("bf,bhwc->fhwc", grad[:, i, j, :], self.x_padded[window])
+                dx[window] += np.einsum("bf,fhwc->bhwc", grad[:, i, j, :], w)
+
+        self.grads = {
+            "weights": dw.transpose(0, 3, 1, 2),
+            "bias": grad.sum(axis=(0, 1, 2))[:, np.newaxis],
+        }
+
+        # drop the gradient of the zeros added by padding
+        _, h_in, w_in, _ = self.x_shape
+        pad_h = (self.x_padded.shape[1] - h_in) // 2
+        pad_w = (self.x_padded.shape[2] - w_in) // 2
+        return dx[:, pad_h : pad_h + h_in, pad_w : pad_w + w_in, :]
 
 
 class MaxPooling2D:
@@ -92,6 +119,7 @@ class MaxPooling2D:
         # x: (batch, h, w, c)
         batch_size, h_in, w_in, c_in = x.shape
         h_out, w_out, _ = self.output_shape
+        self.x = x  # needed by backward
         out = np.zeros((batch_size, h_out, w_out, c_in))
 
         for i in range(h_out):
@@ -105,6 +133,23 @@ class MaxPooling2D:
                 out[:, i, j, :] = np.max(x_slice, axis=(1, 2))
 
         return out
+
+    def backward(self, grad):
+        # Only the largest value of each window affected the output, so it gets the gradient
+        p_h, p_w = self.pool_size
+        dx = np.zeros(self.x.shape)
+
+        for i in range(grad.shape[1]):
+            for j in range(grad.shape[2]):
+                h, v = i * self.stride, j * self.stride
+                window = (slice(None), slice(h, h + p_h), slice(v, v + p_w))
+                values = self.x[window]
+                flat = values.reshape(values.shape[0], -1, values.shape[3])
+                mask = np.zeros(flat.shape)
+                np.put_along_axis(mask, flat.argmax(axis=1)[:, np.newaxis, :], 1.0, axis=1)
+                dx[window] += mask.reshape(values.shape) * grad[:, i : i + 1, j : j + 1, :]
+
+        return dx
 
 
 class Flatten:
@@ -122,4 +167,8 @@ class Flatten:
     def forward(self, x):
         # x: (batch, h, w, c)
         batch_size = x.shape[0]
+        self.x_shape = x.shape  # needed by backward
         return x.reshape(batch_size, -1)
+
+    def backward(self, grad):
+        return grad.reshape(self.x_shape)
