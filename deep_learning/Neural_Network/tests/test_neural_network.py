@@ -1,11 +1,6 @@
 import unittest
 import numpy as np
-import sys
-import os
-
-# Add the parent directory to the path so we can import the neural network module
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from neural_network import NeuralNetwork
+from deep_learning.Neural_Network.neural_network import NeuralNetwork
 
 class TestNeuralNetwork(unittest.TestCase):
     def setUp(self):
@@ -79,6 +74,34 @@ class TestNeuralNetwork(unittest.TestCase):
             self.assertFalse(np.array_equal(self.nn.weights[i], initial_weights[i]))
             self.assertFalse(np.array_equal(self.nn.biases[i], initial_biases[i]))
     
+    def test_gradient_matches_numerical(self):
+        """The weight update must equal the real gradient of the cost"""
+        def cost():
+            output = self.nn.forward(self.X)
+            return -np.sum(self.y * np.log(output) + (1 - self.y) * np.log(1 - output)) / 4
+
+        eps = 1e-6
+        numerical = []
+        for weights in self.nn.weights:
+            grad = np.zeros_like(weights)
+            for idx in np.ndindex(weights.shape):
+                original = weights[idx]
+                weights[idx] = original + eps
+                loss_plus = cost()
+                weights[idx] = original - eps
+                loss_minus = cost()
+                weights[idx] = original
+                grad[idx] = (loss_plus - loss_minus) / (2 * eps)
+            numerical.append(grad)
+
+        before = [w.copy() for w in self.nn.weights]
+        self.nn.learning_rate = 1.0  # so the update is exactly minus the gradient
+        self.nn.forward(self.X)
+        self.nn.backward(self.X, self.y)
+
+        for old, new, grad in zip(before, self.nn.weights, numerical):
+            np.testing.assert_allclose(old - new, grad, atol=1e-8)
+
     def test_training(self):
         """Test training process"""
         # Train for a few epochs
