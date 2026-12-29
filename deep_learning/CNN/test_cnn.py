@@ -3,6 +3,7 @@ import numpy as np
 from .layers import Conv2D, MaxPooling2D, Flatten
 from .cnn import CNN, create_simple_cnn
 from .utils import normalize_images, one_hot_encode, calculate_accuracy, calculate_metrics
+from ..Neural_Network.layers import Dense, Softmax, cross_entropy
 
 
 class TestCNN(unittest.TestCase):
@@ -77,6 +78,46 @@ class TestCNN(unittest.TestCase):
         # Test prediction values
         self.assertTrue(np.all(predictions >= 0) and np.all(predictions <= 1))
         self.assertTrue(np.allclose(np.sum(predictions, axis=1), 1.0))
+
+    def small_cnn(self):
+        model = CNN()
+        for layer in [
+            Conv2D(filters=2, kernel_size=3, padding="same"),
+            MaxPooling2D(pool_size=2),
+            Flatten(),
+            Dense(2),
+            Softmax(),
+        ]:
+            model.add(layer)
+        return model.build(self.input_shape)
+
+    def test_backward_matches_numerical_gradient(self):
+        """Backpropagation through every CNN layer"""
+        np.random.seed(0)
+        stack = self.small_cnn().model
+        x = np.random.randn(self.batch_size, *self.input_shape)
+        stack.backward(x, self.y_test_one_hot)
+
+        eps = 1e-6
+        for layer in stack.layers:
+            for name, analytic in getattr(layer, "grads", {}).items():
+                param = getattr(layer, name)
+                for idx in np.ndindex(param.shape):
+                    original = param[idx]
+                    param[idx] = original + eps
+                    loss_plus = cross_entropy(stack.predict(x), self.y_test_one_hot)
+                    param[idx] = original - eps
+                    loss_minus = cross_entropy(stack.predict(x), self.y_test_one_hot)
+                    param[idx] = original
+                    numerical = (loss_plus - loss_minus) / (2 * eps)
+                    self.assertAlmostEqual(numerical, analytic[idx], places=6)
+
+    def test_fit_reduces_loss(self):
+        """A CNN can now be trained"""
+        np.random.seed(0)
+        model = self.small_cnn()
+        history = model.fit(self.x_test, self.y_test_one_hot, batch_size=2, epochs=20)
+        self.assertLess(history["loss"][-1], history["loss"][0])
 
     def test_utils_functions(self):
         """Test utility functions"""
