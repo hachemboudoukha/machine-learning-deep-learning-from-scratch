@@ -21,10 +21,10 @@ class CNN:
         # Initialize each layer with the appropriate input shape
         current_shape = input_shape
         for layer in self.layers:
-            # initialize expects different shapes depending on layer type
-            layer.initialize(current_shape)
-            # update current_shape for the next layer
-            current_shape = layer.output_shape
+            # activations have no initialize: they have no weights and keep the shape
+            if hasattr(layer, "initialize"):
+                layer.initialize(current_shape)
+                current_shape = layer.output_shape
 
             # add to sequential model
             self.model.add(layer)
@@ -36,7 +36,12 @@ class CNN:
         return self
 
     def compile(
-        self, optimizer="adam", loss="categorical_crossentropy", metrics=None, input_shape=None
+        self,
+        optimizer="sgd",
+        loss="categorical_crossentropy",
+        metrics=None,
+        input_shape=None,
+        learning_rate=0.1,
     ):
         """Compile the model; optionally build it when input_shape is provided."""
         if self.model is None and input_shape is not None:
@@ -45,13 +50,14 @@ class CNN:
             raise RuntimeError(
                 "Model has not been built. Call build(input_shape) before compile or pass input_shape to compile()."
             )
-        self.model.compile(optimizer=optimizer, loss=loss, metrics=metrics)
+        self.model.compile(
+            optimizer=optimizer, loss=loss, metrics=metrics, learning_rate=learning_rate
+        )
 
     def fit(self, x_train, y_train, batch_size=32, epochs=10, validation_data=None):
-        """Train the model.
+        """Train the model with backpropagation. ``y_train`` is one-hot encoded.
 
-        Note: training is a placeholder that currently forwards to the underlying
-        sequential model's fit (which itself may be a no-op in this repo).
+        Returns the loss history, see ``Sequential.fit``.
         """
         if self.model is None:
             raise RuntimeError(
