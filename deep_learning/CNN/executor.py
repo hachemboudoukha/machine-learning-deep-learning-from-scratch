@@ -55,7 +55,7 @@ def main():
     print("Creating CNN model...")
     input_shape = X_train.shape[1:]  # (height, width, channels)
     model = create_simple_cnn(input_shape=input_shape, num_classes=10)
-    model.compile(optimizer="adam", loss="categorical_crossentropy")
+    model.compile(optimizer="sgd", loss="categorical_crossentropy")
 
     # Train model
     print("Training model...")
