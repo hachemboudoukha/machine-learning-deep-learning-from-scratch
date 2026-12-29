@@ -31,7 +31,7 @@ y_train = one_hot_encode(y_train, num_classes=10)
 
 # Create and compile model
 model = create_simple_cnn(input_shape=(32, 32, 3), num_classes=10)
-model.compile(optimizer='adam', loss='categorical_crossentropy')
+model.compile(optimizer='sgd', loss='categorical_crossentropy')
 
 # Train model
 history = model.fit(x_train, y_train, batch_size=32, epochs=10)
